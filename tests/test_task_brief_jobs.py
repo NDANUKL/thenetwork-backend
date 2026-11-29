@@ -55,6 +55,27 @@ class BriefJobTests(unittest.TestCase):
         written = self.frappe.db.set_value.call_args.args[2]
         self.assertEqual(json.loads(written['task_brief_jobs'])['project-1']['attempts'], 2)
 
+    def test_claim_returns_only_the_latest_edit_for_the_selected_project(self):
+        self.source.project_details = json.dumps([
+            {'id': 'project-1', 'number': 1, 'description': 'Check the fence'},
+            {'id': 'project-2', 'number': 2, 'description': 'Check the roof'},
+        ])
+        self.source.submission_snapshot = json.dumps({'clarification_history': [
+            {'question': 'Project 1: Check the fence', 'answer': 'Change Project 1 description to: Check the fence and posts'},
+            {'question': 'Project 1: Check the fence', 'answer': 'Change Project 1 description to: Check the fence and identify the wire used'},
+            {'question': 'Project 2: Check the roof', 'answer': 'Change Project 2 description to: Check for missing tiles'},
+            {'question': 'Which county is Project 1 in?', 'answer': 'Kajiado'},
+        ]})
+
+        result = self.module.claim('REQ', 'project-1')
+        self.assertEqual(result['customer_project_edit'], 'Check the fence and identify the wire used')
+        self.assertEqual(result['project']['description'], 'Check the fence')
+        self.assertNotIn('clarification_history', result)
+
+    def test_claim_without_a_submission_snapshot_has_no_saved_edit(self):
+        self.source.project_details = json.dumps([{'id': 'project-1', 'number': 1}])
+        self.assertIsNone(self.module.claim('REQ', 'project-1')['customer_project_edit'])
+
     def test_exhausted_claim_becomes_visible_failure(self):
         self.source.task_brief_jobs = json.dumps({'project-1': {'status': 'Pending', 'attempts': 3}})
         self.assertEqual(self.module.claim('REQ', 'project-1'), {'skip': True})

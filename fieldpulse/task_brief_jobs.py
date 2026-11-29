@@ -59,6 +59,24 @@ def pending(request_name=None):
     return result
 
 
+def customer_project_edit(source, project):
+    number = project.get('number')
+    if type(number) is not int or number < 1:
+        return None
+
+    # The submitted history is bound to the assessment. Structured assessments
+    # preserve each project's number and reserve retired numbers across updates.
+    snapshot = json.loads(source.get('submission_snapshot') or '{}')
+    history = snapshot.get('clarification_history') or []
+    question_prefix = f'Project {number}: '
+    answer_prefix = f'Change Project {number} description to: '
+    for entry in reversed(history):
+        question, answer = entry.get('question', ''), entry.get('answer', '')
+        if question.startswith(question_prefix) and answer.startswith(answer_prefix):
+            return answer[len(answer_prefix):]
+    return None
+
+
 @frappe.whitelist(methods=['POST'])
 def claim(request_name, project_id):
     require_service()
@@ -80,6 +98,7 @@ def claim(request_name, project_id):
     details = json.loads(source.project_details or '[]')
     project = next(item for item in details if item['id'] == project_id)
     return {'token': token, 'project': project,
+        'customer_project_edit': customer_project_edit(source, project),
         'assessment': json.loads(source.submitted_assessment or '{}')}
 
 
