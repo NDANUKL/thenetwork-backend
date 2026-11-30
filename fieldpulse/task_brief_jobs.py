@@ -99,6 +99,11 @@ def claim(request_name, project_id):
     project = next(item for item in details if item['id'] == project_id)
     return {'token': token, 'project': project,
         'customer_project_edit': customer_project_edit(source, project),
+        'submitted_sites': [
+            {'county': site.get('county'), 'area': site.get('area')}
+            for site in (source.get('customer_sites') or [])
+            if project_id in json.loads(site.get('project_ids') or '[]')
+        ],
         'assessment': json.loads(source.submitted_assessment or '{}')}
 
 

@@ -72,6 +72,17 @@ class BriefJobTests(unittest.TestCase):
         self.assertEqual(result['project']['description'], 'Check the fence')
         self.assertNotIn('clarification_history', result)
 
+    def test_claim_returns_linked_site_fields(self):
+        self.source.customer_sites = [
+            Record(project_ids='["project-2"]', area='Eldoret', county='Uasin Gishu'),
+            Record(project_ids='["project-1", "project-2"]', area='Westlands', county='Nairobi',
+                   contact_phone='private', latitude='-1.26'),
+            Record(area='Unlinked', county='Nairobi'),
+        ]
+
+        result = self.module.claim('REQ', 'project-1')
+        self.assertEqual(result['submitted_sites'], [{'area': 'Westlands', 'county': 'Nairobi'}])
+
     def test_claim_without_a_submission_snapshot_has_no_saved_edit(self):
         self.source.project_details = json.dumps([{'id': 'project-1', 'number': 1}])
         self.assertIsNone(self.module.claim('REQ', 'project-1')['customer_project_edit'])
