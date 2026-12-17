@@ -132,7 +132,7 @@ class FlowTests(unittest.TestCase):
     def quote_document(self):
         doc = Record(name='draft', request='request', status='Draft', currency='USD', quotation_date='2026-10-14', valid_until='2026-11-14', discount_type='Percentage', discount_value=10, vat_rate=16)
         doc.get_doc_before_save = lambda: None
-        doc.items = [Record(field_request='project-1', quantity=1, rate=100, description='Scope one', planned_scouts=1), Record(field_request='project-2', quantity=1, rate=100, description='Scope two', planned_scouts=1)]
+        doc.items = [Record(field_request='project-1', quantity=1, rate=100, service_code='CUSTOM', manual_rate=100, description='Scope one', planned_scouts=1), Record(field_request='project-2', quantity=1, rate=100, service_code='CUSTOM', manual_rate=100, description='Scope two', planned_scouts=1)]
         request = Record(name='request', full_name='Client', email='client@example.com')
         request.check_permission = MagicMock()
         self.frappe.get_doc.side_effect = lambda dt, name: request if dt == 'Diaspora Request' else Record(name=name, diaspora_request='request', project_title=name, field_brief='Confirmed scope for ' + name)
@@ -189,38 +189,63 @@ class FlowTests(unittest.TestCase):
         self.assertEqual(result['quotations'], entries)
         self.assertEqual(self.payments._billing.call_args_list[1].kwargs, {'quotation': 'old'})
 
-    def test_beta_quote_charges_one_shilling_per_project_including_vat(self):
-        doc = self.quote_document()
-        doc['pricing_mode'] = 'Beta - KSh 1 per project'
-        doc['discount_value'] = 0
-        doc['discount_type'] = 'Fixed amount'
-        self.payments.validate_quote(doc)
-        self.assertEqual(doc.currency, 'KES')
-        self.assertEqual(doc.total, 2)
-        self.assertEqual(doc.tax_inclusive, 1)
-        self.assertEqual(doc.deposit_amount, 1)
-        self.assertEqual(doc.balance_amount, 1)
-        self.assertTrue(all(item.rate == 1 and item.amount == 1 for item in doc.items))
-
-    def test_beta_single_project_and_live_switch(self):
+    def test_retired_pricing_is_rejected_and_draft_can_switch_to_usd(self):
         doc = self.quote_document()
         doc.items = doc.items[:1]
+        doc['currency'] = 'KES'
         doc['pricing_mode'] = 'Beta - KSh 1 per project'
         doc['discount_value'] = 0
-        self.payments.validate_quote(doc)
-        self.assertEqual((doc.total, doc.deposit_amount, doc.balance_amount), (1, .5, .5))
-        doc['pricing_mode'] = 'Live - USD 100 per project'
+        for status in ('Draft', 'Issued'):
+            doc['status'] = status
+            with self.assertRaisesRegex(ValueError, 'Select current USD pricing'):
+                self.payments.validate_quote(doc)
+        doc['pricing_mode'] = 'Live - USD project pricing'
         self.payments.validate_quote(doc)
         self.assertEqual((doc.currency, doc.total, doc.tax_inclusive), ('USD', 116, 0))
+        self.assertEqual((doc.deposit_amount, doc.balance_amount), (58, 58))
 
     def test_invalid_pricing_and_legacy_currency_are_not_silently_repriced(self):
         doc = self.quote_document()
         doc['pricing_mode'] = 'Free'
-        with self.assertRaisesRegex(ValueError, 'Select Beta'):
+        with self.assertRaisesRegex(ValueError, 'Select current USD pricing'):
             self.payments.validate_quote(doc)
         doc['pricing_mode'] = None
         doc['currency'] = 'KES'
         with self.assertRaisesRegex(ValueError, 'explicitly'):
+            self.payments.validate_quote(doc)
+
+    def test_catalog_and_custom_rates_with_student_discount(self):
+        doc = self.quote_document()
+        doc.items[0].update(service_code='BUILD-MILESTONE', rate=1, amount=1)
+        doc.items[1]['manual_rate'] = '92.35'
+        original = self.frappe.get_doc.side_effect
+        def load(doctype, name):
+            record = original(doctype, name)
+            if doctype == 'Field Request':
+                record['service_category'] = 'construction_progress'
+            return record
+        self.frappe.get_doc.side_effect = load
+        doc.update(is_student=1, student_discount=15, discount_type='Fixed amount', discount_value=5)
+        self.payments.validate_quote(doc)
+        self.assertEqual((doc.items[0].rate, doc.items[1].rate), (150, 92.35))
+        self.assertEqual((doc.subtotal, doc.discount_amount, doc.total), (242.35, 20, 257.93))
+        self.assertEqual((doc.deposit_amount, doc.balance_amount), (128.97, 128.96))
+
+    def test_pricing_rejects_missing_wrong_category_or_invalid_custom_price(self):
+        for code, amount in ((None, 100), ('BUILD-MILESTONE', 100), ('CUSTOM', -1), ('CUSTOM', 0)):
+            with self.subTest(code=code, amount=amount):
+                doc = self.quote_document()
+                doc.items[0].update(service_code=code, manual_rate=amount)
+                with self.assertRaisesRegex(ValueError, 'project-1:'):
+                    self.payments.validate_quote(doc)
+
+    def test_student_discount_needs_eligibility_and_cannot_exhaust_quote(self):
+        doc = self.quote_document()
+        doc['student_discount'] = 10
+        with self.assertRaisesRegex(ValueError, 'Is a student'):
+            self.payments.validate_quote(doc)
+        doc.update(is_student=1, student_discount=190)
+        with self.assertRaisesRegex(ValueError, 'cannot exceed'):
             self.payments.validate_quote(doc)
 
     def test_pricing_cannot_change_issued_or_accepted_quotes(self):

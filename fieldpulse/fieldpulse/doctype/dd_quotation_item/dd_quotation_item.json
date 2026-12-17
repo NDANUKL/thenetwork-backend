@@ -229,6 +229,33 @@
       "doctype": "DocField"
     },
     {
+      "fieldname": "choose_price",
+      "label": "Choose price",
+      "fieldtype": "Button",
+      "print_hide": 1
+    },
+    {
+      "fieldname": "service_code",
+      "label": "Service code",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "service_description",
+      "label": "Pricing description",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "manual_rate",
+      "label": "Custom price (USD)",
+      "fieldtype": "Currency",
+      "precision": "2",
+      "options": "currency",
+      "hidden": 1,
+      "print_hide": 1
+    },
+    {
       "fieldname": "rate",
       "label": "Price per project",
       "fieldtype": "Currency",
@@ -272,7 +299,6 @@
       "show_on_timeline": 0,
       "make_attachment_public": 0,
       "doctype": "DocField",
-      "default": "100",
       "options": "currency"
     },
     {

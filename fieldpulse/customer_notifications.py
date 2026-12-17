@@ -86,13 +86,6 @@ def enqueue(name):
 
 
 def event_message(kind, doc, reference, origin):
-    if kind == "beta_reminder":
-        from fieldpulse.beta_client_reminder import SUBJECT, render_reminder
-
-        full_name = (frappe.db.get_value("User", doc.user, "first_name") or "").strip()
-        return {"subject": SUBJECT, "html": render_reminder(
-            first_name=full_name.split(maxsplit=1)[0] if full_name else "", origin=origin,
-        )}
     reference_path = quote(reference, safe="")
     messages = {
         "details": ("More details needed", "Your coordinator needs a few more details to move your request forward.", f"/dashboard/requests/{reference_path}#details-needed", "Answer the questions"),
@@ -143,8 +136,7 @@ def delivery_event_is_current(record, doc, account):
     if not eligible(account):
         return False
     if record.kind == "beta_reminder":
-        return (record.source_type == "DD Customer Account" and doc.name == account.name
-                and record.source_revision == "1")
+        return False
     request = frappe.get_doc("Diaspora Request", record.request)
     return (request_reference(doc) == record.request and request.dd_customer_account == account.name
             and current_event(record.kind, doc) and revision(record.kind, doc) == record.source_revision)
@@ -248,22 +240,3 @@ def retry_notification(notification):
         "next_attempt_at": frappe.utils.now_datetime(), "last_error": ""})
     enqueue(record.name)
     return {"success": True, "status": "Pending"}
-
-
-@frappe.whitelist(methods=["POST"])
-def preview_beta_reminder():
-    if "System Manager" not in frappe.get_roles():
-        frappe.throw("Not permitted", frappe.PermissionError)
-    from fieldpulse.beta_client_reminder import queue_existing_clients
-
-    cutoff = frappe.utils.now_datetime().isoformat(sep=" ")
-    return {"before": cutoff, **queue_existing_clients(cutoff)}
-
-
-@frappe.whitelist(methods=["POST"])
-def send_beta_reminder(before):
-    if "System Manager" not in frappe.get_roles():
-        frappe.throw("Not permitted", frappe.PermissionError)
-    from fieldpulse.beta_client_reminder import queue_existing_clients
-
-    return queue_existing_clients(before, dry_run=False)

@@ -131,7 +131,7 @@
       "read_only": 1,
       "in_list_view": 1,
       "in_standard_filter": 1,
-      "description": "Separate from beta approval. Deactivated accounts remain blocked even when registration is open."
+      "description": "Separate from registration approval. Deactivated accounts remain blocked even when registration is open."
     },
     {
       "fieldname": "deactivated_by",
@@ -429,7 +429,7 @@
     },
     {
       "fieldname": "beta_access",
-      "label": "Beta access",
+      "label": "Registration approval",
       "fieldtype": "Select",
       "options": "Pending\nApproved\nRejected",
       "in_list_view": 1,

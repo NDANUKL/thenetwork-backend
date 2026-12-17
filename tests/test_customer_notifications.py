@@ -70,6 +70,13 @@ class CustomerNotificationTests(unittest.TestCase):
             'dispute':dict(status='Awaiting customer',response='Please review our response.'),
             'recurring':dict(status='Awaiting access',source_request='DD-1',plan='PLAN-1',due_date='2026-11-01',window_end='2026-11-07')}
         return self.site.add(self.module.SOURCE_TYPES[kind],kind.upper(),request='DD-1',**values[kind])
+    def test_queued_testing_reminder_is_skipped_without_sending(self):
+        record = self.site.add(self.module.DOCTYPE, "REMINDER", kind="beta_reminder", status="Pending",
+            source_type="DD Customer Account", source_name="ACCOUNT", customer_account="ACCOUNT")
+        self.module.send(record.name)
+        self.assertEqual(record.status, "Skipped")
+        self.http.post.assert_not_called()
+
     def test_all_six_events_queue_after_commit_and_deduplicate(self):
         for kind in self.module.SOURCE_TYPES:
             source=self.source(kind)
@@ -77,66 +84,6 @@ class CustomerNotificationTests(unittest.TestCase):
             self.assertEqual(first,self.module.queue_event(kind,source))
         self.assertEqual(self.site.enqueue.call_count,6)
         self.assertTrue(all(call.kwargs['enqueue_after_commit'] for call in self.site.enqueue.call_args_list))
-    def test_desk_beta_reminder_requires_system_manager_for_preview_and_send(self):
-        self.site.get_roles = lambda: ["DD Customer"]
-        with patch("fieldpulse.beta_client_reminder.queue_existing_clients") as queue:
-            with self.assertRaises(PermissionError):
-                self.module.preview_beta_reminder()
-            with self.assertRaises(PermissionError):
-                self.module.send_beta_reminder("2026-10-23 11:59:00")
-            queue.assert_not_called()
-
-    def test_desk_beta_reminder_reuses_preview_cutoff_for_send(self):
-        with patch("fieldpulse.beta_client_reminder.queue_existing_clients") as queue:
-            queue.return_value = {"ready": 1}
-            preview = self.module.preview_beta_reminder()
-            self.assertEqual(preview, {"before": "2026-10-23 12:00:00", "ready": 1})
-            queue.assert_called_once_with(preview["before"])
-            queue.reset_mock()
-            self.module.send_beta_reminder(preview["before"])
-            queue.assert_called_once_with(preview["before"], dry_run=False)
-
-    def test_beta_reminder_preview_queue_and_delivery_are_single_use(self):
-        from fieldpulse.beta_client_reminder import queue_existing_clients
-
-        self.site.get_all = MagicMock(return_value=["ACCOUNT", "PENDING"])
-        self.site.add("DD Customer Account", "PENDING", user="pending@example.com",
-                      email_verified=1, email_notifications=1, beta_access="Pending")
-        self.site.db.get_value = MagicMock(side_effect=lambda dt, name, field:
-                                          "Alex Smith" if field == "first_name" else 1)
-        before = "2026-10-23 11:59:00"
-        with patch.dict("sys.modules", {"fieldpulse.customer_notifications": self.module}):
-            self.assertEqual(queue_existing_clients(before), {
-                "dry_run": True, "ready": 1, "already_queued": 0, "skipped": 1,
-            })
-            self.site.enqueue.assert_not_called()
-            self.assertEqual(queue_existing_clients(before, dry_run=False)["ready"], 1)
-            self.assertEqual(queue_existing_clients(before, dry_run=False)["already_queued"], 1)
-        self.assertEqual(self.site.get_all.call_args.kwargs["filters"]["creation"],
-                         ["<", datetime.fromisoformat(before)])
-        self.site.enqueue.assert_called_once()
-        self.http.post.assert_not_called()
-        key = self.module.digest("beta_reminder:1:ACCOUNT")
-        self.module.send(key)
-        self.module.send(key)
-        self.http.post.assert_called_once()
-        payload = self.http.post.call_args.kwargs["json"]
-        self.assertEqual(payload["to"], ["client@example.com"])
-        self.assertIn("Hi Alex,", payload["html"])
-        self.assertIn('href="https://example.com/request"', payload["html"])
-
-    def test_beta_reminder_honors_opt_out_after_queueing(self):
-        from fieldpulse.beta_client_reminder import queue_existing_clients
-
-        self.site.get_all = MagicMock(return_value=["ACCOUNT"])
-        with patch.dict("sys.modules", {"fieldpulse.customer_notifications": self.module}):
-            queue_existing_clients("2026-10-23 11:59:00", dry_run=False)
-        self.account.email_notifications = 0
-        key = self.module.digest("beta_reminder:1:ACCOUNT")
-        self.module.send(key)
-        self.assertEqual(self.site.docs[self.module.DOCTYPE, key].status, "Skipped")
-        self.http.post.assert_not_called()
-
     def test_preferences_block_capture_and_delivery(self):
         source=self.source('details')
         self.account.email_notifications=0

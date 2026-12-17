@@ -7,6 +7,7 @@ import frappe
 import requests
 from frappe.utils import getdate, now_datetime
 from fieldpulse.payment_rules import money, instalments, checkout_url, verified_status, quotation_totals, PAYMENT_TERMS, checkout_billing_address, full_kes_settlement
+from fieldpulse.quotation_pricing import USD_PRICING, item_price, project_services
 
 
 class ProviderRejection(ValueError):
@@ -155,6 +156,16 @@ def _owned(reference):
         frappe.throw('Request not found', frappe.PermissionError)
     return frappe.get_doc('Diaspora Request', reference)
 
+@frappe.whitelist()
+def quotation_services(project):
+    frappe.has_permission('DD Quotation', ptype='create', throw=True)
+    field = frappe.get_doc("Field Request", project)
+    field.check_permission("read")
+    request = frappe.get_doc("Diaspora Request", field.diaspora_request)
+    request.check_permission("read")
+    return project_services(field, request)
+
+
 def validate_quote(doc, method=None):
     previous = doc.get_doc_before_save()
     if previous and previous.status != 'Draft':
@@ -171,15 +182,13 @@ def validate_quote(doc, method=None):
     sequence_value_1 = (request.full_name, request.email)
     doc.customer_name = sequence_value_1[0]
     doc.customer_email = sequence_value_1[1]
-    pricing_mode = doc.get('pricing_mode') or 'Live - USD 100 per project'
-    prices = {'Live - USD 100 per project': ('USD', 100, 0),
-              'Beta - KSh 1 per project': ('KES', 1, 1)}
-    if pricing_mode not in prices:
-        frappe.throw('Select Beta - KSh 1 per project or Live - USD 100 per project')
-    if not doc.get('pricing_mode') and doc.currency not in (None, '', 'USD'):
-        frappe.throw('Select a pricing mode explicitly before repricing this draft')
-    doc.pricing_mode = pricing_mode
-    doc.currency, project_rate, inclusive = prices[pricing_mode]
+    pricing_mode = doc.get('pricing_mode')
+    if doc.currency not in (None, '', 'USD') and pricing_mode != USD_PRICING:
+        frappe.throw('Select current USD pricing explicitly before repricing this draft')
+    if pricing_mode not in (None, '', 'Live - USD 100 per project', USD_PRICING):
+        frappe.throw('Select current USD pricing before saving or issuing this quotation')
+    doc.pricing_mode = USD_PRICING
+    doc.currency, inclusive = 'USD', 0
     if not doc.items or getdate(doc.valid_until) < getdate() or getdate(doc.valid_until) < getdate(doc.quotation_date):
         frappe.throw('Add projects and set Valid until to today or later, on or after the quotation date')
     sequence_value_2 = (set(), money(0))
@@ -198,7 +207,11 @@ def validate_quote(doc, method=None):
         if isinstance(count, bool) or not count or float(count) != int(count) or (not 1 <= int(count) <= 20):
             frappe.throw('Enter a planned scout count from 1 to 20 for every project')
         item.quantity = 1
-        item.rate = project_rate
+        try:
+            item.service_description, rate = item_price(item, field, request)
+        except ValueError as exc:
+            frappe.throw(f'{field.name}: {exc}')
+        item.rate = float(rate)
         item.project_title = field.project_title or field.request_type
         item.description = (field.field_brief or "").strip()
         if not item.description:
@@ -221,11 +234,14 @@ def validate_quote(doc, method=None):
             raise ValueError('Select a discount type before entering a discount')
         elif discount_type not in ('None', 'Fixed amount'):
             raise ValueError('Choose a valid discount type')
-        totals = quotation_totals(total, 'Fixed amount', value,
+        student_discount = money(doc.get('student_discount') or 0)
+        if student_discount and not doc.get('is_student'):
+            frappe.throw('Select Is a student? before entering a student discount')
+        totals = quotation_totals(total, 'Fixed amount', value + student_discount,
             doc.get('vat_rate'), bool(inclusive))
         doc.discount_type = 'Fixed amount'
         doc.discount_value = float(value)
-        doc.discount_percentage = float(money(value * 100 / total)) if total else 0
+        doc.discount_percentage = float(money((value + student_discount) * 100 / total)) if total else 0
     except ValueError as exc:
         frappe.throw(str(exc))
     for key, value in totals.items():

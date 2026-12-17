@@ -65,26 +65,32 @@ class QuotationPrintTests(unittest.TestCase):
         self.assertNotIn('Old custom terms', html)
         self.assertIn('Pay 50% upfront; review your approved report before paying the remaining 50%. Scout assignment starts after your deposit is verified.', html)
 
-    def test_beta_terms_follow_quotation_date(self):
+    def test_historical_issued_quotes_preserve_refund_terms(self):
         from datetime import date
 
-        standard = 'Pay 50% upfront;'
+        refund = "Any fee paid for this request is refundable on request."
+        standard = "Pay 50% upfront;"
         for issued in ('2026-11-17', '2026-11-24', '2026-11-30', date(2026, 11, 17)):
             with self.subTest(issued=issued):
                 quote = preview.sample_quote()
+                quote.status = 'Issued'
                 quote.quotation_date = issued
                 html = preview.render(quote)
-                self.assertIn('In beta submitting a request does not create a booking. No scout is dispatched and no report is produced. The KES 1 beta fee per project is refundable on request.', html)
-                self.assertIn('No scout is dispatched and no report is produced.', html)
-                self.assertIn('KES 1 beta fee per project is refundable on request.', html)
+                self.assertIn(refund, html)
                 self.assertNotIn(standard, html)
-        for issued in ('2026-11-16', '2026-12-01'):
-            with self.subTest(issued=issued):
+
+        for issued, currency, status in (
+            ('2026-11-16', 'KES', 'Issued'), ('2026-12-01', 'KES', 'Issued'),
+            ('2026-11-24', 'USD', 'Issued'), ('2026-11-24', 'KES', 'Draft'),
+        ):
+            with self.subTest(issued=issued, currency=currency, status=status):
                 quote = preview.sample_quote()
                 quote.quotation_date = issued
+                quote.currency = currency
+                quote.status = status
                 html = preview.render(quote)
                 self.assertIn(standard, html)
-                self.assertNotIn('In beta submitting a request', html)
+                self.assertNotIn(refund, html)
 
     def test_customer_and_scope_content_is_escaped(self):
         quote = preview.sample_quote()

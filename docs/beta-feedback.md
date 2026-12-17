@@ -1,5 +1,7 @@
 # Beta feedback (source only)
 
+> Archived implementation notes. The testing programme has closed. Feedback submission and reminder sending have ended. Saved responses remain available as read-only records.
+
 Deploy the native DD Beta Feedback DocType and beta_feedback module with an ordinary schema migration, then deploy the compatible website. The existing dashboard sync must run to update the Field Operations Custom HTML Block; use the normal migration path, never retired scripts. Verify the shortcut appears after migration.
 
 The website displays the invitation on dashboard Home and on individual request and inquiry pages. Both record types are owned Diaspora Requests. A verified, approved customer with at least one such record can submit up to two responses per account, including any historical response. Direct access and POST requests are subject to the same server eligibility check. Identity comes from the authenticated website session through the existing System Manager bridge; backend fields never trust browser-provided names, email, timestamps or account IDs.

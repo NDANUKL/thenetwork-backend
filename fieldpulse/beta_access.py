@@ -1,4 +1,4 @@
-"""Customer access policy. Blank statuses preserve accounts created before beta."""
+"""Customer access policy. Blank statuses preserve access for older accounts."""
 import frappe
 
 INVITE_ONLY = "Invite only"
@@ -20,7 +20,7 @@ def require_access(account):
         account = frappe.get_doc("DD Customer Account", account)
     status = access_status(account)
     if status != "Approved":
-        frappe.throw("Beta access has not been approved", frappe.PermissionError)
+        frappe.throw("Customer access has not been approved", frappe.PermissionError)
 
 @frappe.whitelist(allow_guest=True, methods=["GET"])
 def policy():

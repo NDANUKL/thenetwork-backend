@@ -8,7 +8,7 @@ import frappe
 
 
 def render_approval(origin):
-    values = dict(origin=origin, title="Your early access is ready", eyebrow="WELCOME ABOARD",
+    values = dict(origin=origin, title="Your account is ready", eyebrow="WELCOME ABOARD",
         preheader="You're invited to start your journey with Diaspora Desk.",
         body="Good news, your Diaspora Desk account has been approved. Log in to start your first request and follow its progress from your desk.",
         link=origin + "/request", label="Log in to your desk",
@@ -32,7 +32,7 @@ def send_approval(account_name):
     from fieldpulse.email_branding import sender_address
     response = requests.post("https://api.resend.com/emails", timeout=20,
         headers={"Authorization": "Bearer " + key, "Idempotency-Key": "dd-access-" + account.approval_email_id},
-        json={"from": sender_address(settings.resend_from_email), "to": [account.user], "subject": "Your Diaspora Desk early access is ready",
+        json={"from": sender_address(settings.resend_from_email), "to": [account.user], "subject": "Your Diaspora Desk account is ready",
               "html": render_approval(origin), "text": "Good news, your account is approved. Log in to start your journey: " + origin + "/request"})
     if not response.ok:
         # Do not put provider response bodies, recipient addresses or credentials in logs.

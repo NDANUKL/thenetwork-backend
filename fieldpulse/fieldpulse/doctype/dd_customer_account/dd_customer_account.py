@@ -16,10 +16,10 @@ class DDCustomerAccount(Document):
         from fieldpulse.customer_access import validate_account
         validate_account(self)
         if self.get("beta_access") not in (None, "", "Pending", "Approved", "Rejected"):
-            frappe.throw("Choose a valid beta access status")
+            frappe.throw("Choose a valid customer access status")
         if not self.is_new() and self.has_value_changed("beta_access"):
             if frappe.session.user != "Administrator" and not set(frappe.get_roles()).intersection({"System Manager", "Field Operations Coordinator"}):
-                frappe.throw("Only System Managers and Field Operations Coordinators can change beta access", frappe.PermissionError)
+                frappe.throw("Only System Managers and Field Operations Coordinators can change customer access", frappe.PermissionError)
             if self.beta_access == "Approved":
                 self.approval_email_id = frappe.generate_hash(length=32)
                 self.approval_email_sent_at = None

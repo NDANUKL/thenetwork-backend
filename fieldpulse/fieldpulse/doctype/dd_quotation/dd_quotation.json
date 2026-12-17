@@ -373,8 +373,8 @@
       "fieldname": "pricing_mode",
       "label": "Pricing mode",
       "fieldtype": "Select",
-      "options": "Live - USD 100 per project\nBeta - KSh 1 per project",
-      "description": "Beta: KSh 1 per project including VAT. Live: USD 100 per project before VAT. Changing mode resets the draft discount."
+      "options": "\nLive - USD project pricing",
+      "description": "Choose a price for each project. Switching an older non-USD draft resets its discounts."
     },
     {
       "fieldname": "currency",
@@ -425,6 +425,7 @@
     },
     {
       "fieldname": "items",
+      "description": "Open each project row and select Choose price to pick a service or enter a custom price.",
       "label": "Projects and prices",
       "fieldtype": "Table",
       "options": "DD Quotation Item",
@@ -491,6 +492,30 @@
       "description": "Amount in the quotation currency. Use 0 for no discount.",
       "precision": "2",
       "options": "currency"
+    },
+    {
+      "fieldname": "student_discount_section",
+      "label": "Student discount",
+      "fieldtype": "Section Break",
+      "print_hide": 1
+    },
+    {
+      "fieldname": "is_student",
+      "label": "Is a student?",
+      "fieldtype": "Check",
+      "default": "0",
+      "print_hide": 1
+    },
+    {
+      "fieldname": "student_discount",
+      "label": "Student discount (USD)",
+      "fieldtype": "Currency",
+      "options": "currency",
+      "precision": "2",
+      "non_negative": 1,
+      "depends_on": "eval:doc.is_student",
+      "description": "Additional discount before VAT. Included in the total discount.",
+      "print_hide": 1
     },
     {
       "fieldname": "discount_percentage",
