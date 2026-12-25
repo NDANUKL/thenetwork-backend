@@ -12,6 +12,7 @@
     "request_type",
     "county",
     "project_locations",
+    "scout_contact_access",
     "field_brief",
     "deadline",
     "priority",
@@ -26,7 +27,6 @@
     "project_id",
     "scout_checks_section",
     "scout_reference_material",
-    "scout_contact_access",
     "scout_authorisation",
     "scout_restrictions",
     "customer_coverage_section",
@@ -338,12 +338,14 @@
     {
       "fieldname": "scout_checks_section",
       "label": "Visit context",
-      "fieldtype": "Section Break"
+      "fieldtype": "Section Break",
+      "hidden": 1
     },
     {
       "fieldname": "scout_reference_material",
       "label": "Documents and details the scout should compare against",
       "fieldtype": "Small Text",
+      "hidden": 1,
       "description": "Coordinator: add relevant descriptions or links to supplied documents and previous reports, when comparison is part of this visit. Leave blank otherwise."
     },
     {
@@ -357,12 +359,14 @@
       "fieldname": "scout_authorisation",
       "label": "Permission and visit arrangements",
       "fieldtype": "Small Text",
+      "hidden": 1,
       "description": "Coordinator: record actual permission obtained, who granted it and any agreed visit arrangements. Required for services needing institutional permission."
     },
     {
       "fieldname": "scout_restrictions",
       "label": "Restrictions and permitted information",
       "fieldtype": "Small Text",
+      "hidden": 1,
       "description": "State what the scout may ask, inspect or record, and any information or areas that are off limits."
     },
     {
