@@ -45,8 +45,9 @@ scripts are enabled and no payment is sent by Record payment.
 
 The site flag `dd_finance_enabled` defaults off. Create the Finance role through
 normal installation/migration; this does not assign any users. The owner chooses
-which coordinators or other staff receive Finance. The Scout Finance workspace
-and `/app/dd-finance` page are for Finance and System Manager. Operational
+which coordinators or other staff receive Finance. Normal backend migration removes
+the retired Scout Finance workspace. The `/app/dd-finance` page is for Finance and
+System Manager. Operational
 coordinators can read relevant arrangements/cases; releasing money requires
 Finance. Scouts see only their own issued arrangements and earnings.
 
