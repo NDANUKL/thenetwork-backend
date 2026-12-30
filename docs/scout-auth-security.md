@@ -29,7 +29,7 @@ Ground Scouts uses `fieldpulse.auth.request_password_reset`, which generates a f
 
 Frappe's login page uses its own reset endpoint. Its mailer reads **System Settings ? Reset Password Template**, passes the URL as `link`, and adds a green email header. Diaspora Desk website recovery sends its own email with a link to `/account/reset-password`.
 
-If a Frappe user receives a Ground Scouts reset email with an unresolved `reset_link` placeholder, inspect the site's Reset Password Template and the selected Email Template. If it selects the legacy scout template, clear the setting to restore Frappe's default email, or use an approved site-wide template with `href="{{ link }}"`. Keep recovery URLs out of logs and support notes. After an authorized settings change, request a fresh reset for a controlled non-scout test account and verify that the button opens the correct site's password form.
+With Reset Password Template blank, Frappe loads `templates/emails/password_reset.html`. FieldPulse explicitly delegates that path to the Frappe package template so the old scout branding and unresolved `reset_link` no longer appear in standard resets. After deploying, request a fresh reset for a controlled Desk test account and verify that the link opens the password form. Also verify a fresh Ground Scouts reset separately. Keep recovery URLs out of logs and support notes.
 
 ## Account deletion request
 
