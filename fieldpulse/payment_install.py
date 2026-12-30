@@ -4,6 +4,8 @@ def after_migrate():
     from fieldpulse.alignment_install import sync_dashboard
     sync_dashboard()
     install(preserve_published=True)
+    from fieldpulse.wallet.policy import provision_existing_wallets
+    provision_existing_wallets()
 
 
 def install(preserve_published=False):

@@ -1,0 +1,148 @@
+{
+  "doctype": "DocType",
+  "name": "DD Wallet Withdrawal",
+  "module": "FieldPulse",
+  "engine": "InnoDB",
+  "autoname": "field:request_key",
+  "track_changes": 1,
+  "field_order": [
+    "request_key",
+    "wallet",
+    "amount",
+    "last_four",
+    "status",
+    "provider_reference",
+    "scenario",
+    "is_test_transaction",
+    "requested_at",
+    "processed_at",
+    "completed_at",
+    "failure_reason",
+    "recipient_token",
+    "recipient_type",
+    "currency"
+  ],
+  "fields": [
+    {
+      "fieldname": "request_key",
+      "label": "Request Key",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "unique": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "wallet",
+      "label": "Wallet",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "DD Scout Wallet",
+      "reqd": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "read_only": 1,
+      "precision": "2",
+      "reqd": 1,
+      "options": "currency"
+    },
+    {
+      "fieldname": "last_four",
+      "label": "Recipient Ending",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "read_only": 1,
+      "options": "Requested\nProcessing\nPending Confirmation\nSuccessful\nFailed\nReversed"
+    },
+    {
+      "fieldname": "provider_reference",
+      "label": "Provider Reference",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "scenario",
+      "label": "Simulation Scenario",
+      "fieldtype": "Data",
+      "read_only": 1
+    },
+    {
+      "fieldname": "is_test_transaction",
+      "label": "Simulated Transaction",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "default": "1"
+    },
+    {
+      "fieldname": "requested_at",
+      "label": "Requested At",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "processed_at",
+      "label": "Processed At",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "completed_at",
+      "label": "Completed At",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "failure_reason",
+      "label": "Failure Reason",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "recipient_token",
+      "fieldtype": "Data",
+      "label": "Recipient Confirmation",
+      "read_only": 1,
+      "hidden": 1,
+      "no_copy": 1,
+      "permlevel": 1
+    },
+    {
+      "fieldname": "recipient_type",
+      "label": "Recipient Type",
+      "fieldtype": "Select",
+      "options": "Saved Number\nAlternative Number",
+      "read_only": 1
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "options": "Currency",
+      "default": "KES",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "Finance",
+      "read": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1,
+      "export": 1
+    }
+  ]
+}

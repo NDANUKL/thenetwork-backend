@@ -66,6 +66,11 @@ frappe.ui.form.on("FP Task Response", {
       return;
     }
     if (data.brief) {
+      const wallet = data.wallet;
+      if (wallet?.credit) {
+        frm.dashboard.set_headline_alert(__("Wallet Credited") + ": KES " + esc(wallet.credit.amount) + " | " +
+          esc(wallet.credit.reference) + " | " + esc(wallet.credit.date), "green");
+      }
       const pinned = data.brief, submitted = data.submission || {};
       const checks = pinned.brief.checks.filter(check => pinned.check_ids.includes(check.id));
       const evidence = data.evidence || [];
@@ -113,15 +118,29 @@ frappe.ui.form.on("FP Task Response", {
       });
       if(frm.doc.status==='Submitted'&&!['Passed','Failed'].includes(frm.doc.qa_status)){
         const actions=[
-          {decision:'Approve',label:'Approve'},
+          {decision:'Approve',label:wallet?.enabled ? 'Approve & Credit Wallet' : 'Approve'},
           {decision:'Reject',label:'Reject'},
           {decision:'Request clarification',label:'Request clarification and resubmission'},
         ];
         for(const action of actions)frm.add_custom_button(__(action.label),()=>{
           const askForReason=()=>frappe.prompt(
-          [{fieldname:'notes',fieldtype:'Small Text',label:action.decision==='Reject'?__('Rejection reason'):__('Review findings and instructions'),reqd:1}],async values=>{
-            await frappe.call({method:'fieldpulse.task_brief_workflow.review_response',args:{response:frm.doc.name,decision:action.decision,notes:values.notes},freeze:true});
-            await frm.reload_doc();
+          [
+            {fieldname:'notes',fieldtype:'Small Text',label:action.decision==='Reject'?__('Rejection reason'):__('Review findings and instructions'),reqd:1},
+            ...(wallet?.enabled && action.decision === 'Approve' ? [{fieldname:'final_payment',fieldtype:'Data',label:__('Final agreed task payment (KES)'),default:wallet.agreed_amount,reqd:1}] : []),
+          ], async values=>{
+            const record = async () => {
+              await frappe.call({method:'fieldpulse.task_brief_workflow.review_response',args:{response:frm.doc.name,decision:action.decision,notes:values.notes,final_payment:values.final_payment},freeze:true});
+              await frm.reload_doc();
+            };
+            if (wallet?.enabled && action.decision === 'Approve') {
+              if (!/^[0-9]+(?:\.[0-9]{1,2})?$/.test(values.final_payment) || Number(values.final_payment) <= 0) {
+                frappe.msgprint(__('Enter a positive KES amount with up to two decimal places.'));
+                return;
+              }
+              frappe.confirm(__('Approve assignment {0} and credit KES {1} to {2}?', [esc(wallet.assignment), esc(values.final_payment), esc(wallet.scout)]), record);
+              return;
+            }
+            await record();
             if(action.decision==='Reject')frappe.msgprint(__('This assignment is rejected and closed. The project is now Awaiting Assignment. This scout cannot be assigned to this project again.'));
             if(action.decision==='Request clarification')frappe.msgprint(__('A full resubmission was sent to the scout. They can update answers and add new evidence using the camera or gallery.'));
           },__(action.label),__('Record decision'));
@@ -162,7 +181,7 @@ frappe.ui.form.on("FP Task Response", {
       if (!value || seen.has(key)) return false;
       seen.add(key); return true;
     }).map(([label, value]) => block(label, value)).join("");
-    const evidenceCard = e => `<div class="fp-review-evidence"><div class="fp-review-evidence-heading"><strong>${esc(e.evidence_type || "Evidence")}</strong>${badge(e.evidence_type === "Document" ? "Imported document" : e.location_check?.status || "Unverified")}</div>${text(e.caption || "No caption")}${e.description ? block("Subject detail", e.description) : ""}${e.metadata_origin ? block("Evidence origin", e.metadata_origin) : ""}${e.location_sampled_at ? block("GPS sampled at", e.location_sampled_at) : ""}${e.requirement_id ? block("Evidence requirement", e.requirement_id) : ""}${e.support_note ? block("Support note", e.support_note) : ""}<div class="fp-review-meta">${esc(e.captured_at || "Capture time unavailable")} · GPS accuracy: ${esc(e.accuracy_m ?? "Unknown")} m</div><details><summary>Capture location</summary>${text(e.gps_lat != null && e.gps_lng != null ? `${e.gps_lat}, ${e.gps_lng}` : "GPS unavailable")}</details><button type="button" class="btn btn-default btn-sm" data-evidence="${esc(e.name)}">Open ${esc(e.evidence_type || "evidence")}</button></div>`;
+    const evidenceCard = e => `<div class="fp-review-evidence"><div class="fp-review-evidence-heading"><strong>${esc(e.evidence_type || "Evidence")}</strong>${badge(e.evidence_type === "Document" | "Imported document" : e.location_check?.status || "Unverified")}</div>${text(e.caption || "No caption")}${e.description ? block("Subject detail", e.description) : ""}${e.metadata_origin ? block("Evidence origin", e.metadata_origin) : ""}${e.location_sampled_at ? block("GPS sampled at", e.location_sampled_at) : ""}${e.requirement_id ? block("Evidence requirement", e.requirement_id) : ""}${e.support_note ? block("Support note", e.support_note) : ""}<div class="fp-review-meta">${esc(e.captured_at || "Capture time unavailable")} · GPS accuracy: ${esc(e.accuracy_m ?? "Unknown")} m</div><details><summary>Capture location</summary>${text(e.gps_lat != null && e.gps_lng != null ? `${e.gps_lat}, ${e.gps_lng}` : "GPS unavailable")}</details><button type="button" class="btn btn-default btn-sm" data-evidence="${esc(e.name)}">Open ${esc(e.evidence_type || "evidence")}</button></div>`;
     const questions = (final.visit_route === "arrival_exception" ? [] : data.questions || []).map((q, index) => {
       const answer = answers.get(q.name);
       if (q.question_code === "S_EXTRA" && !answer) return "";
@@ -176,7 +195,7 @@ frappe.ui.form.on("FP Task Response", {
     wrapper.html(styles + `<div class="fp-review">` +
       card("Submission review", block("Outcome", data.review_status || "Awaiting review") + (data.review_reasons ? `<div class="fp-review-notice">${block("Limitations and review reasons", data.review_reasons)}</div>` : "") + (frm.doc.review_notes ? block("Coordinator notes", frm.doc.review_notes) : ""), badge(frm.doc.qa_status || "Pending")) +
       (context ? card("Client request and agreed scope", context + (request.clarifications || []).map(c => block(c.question, c.answer)).join("")) : "") +
-      card("Arrival verification", `<div class="fp-review-grid">${block("Distance from site", arrival.distance_m != null ? `${arrival.distance_m} m` : "Unknown")}${block("GPS accuracy", arrival.accuracy_m != null ? `${arrival.accuracy_m} m` : "Unknown")}${block("Captured at", arrival.captured_at || "Unknown")}</div>${arrival.exception_reason ? `<div class="fp-review-notice">${block("Arrival exception", arrival.exception_reason)}</div>` : ""}`, badge(arrival.status || "Not recorded", arrival.status === "Inside" ? "success" : "warning")) +
+      card("Arrival verification", `<div class="fp-review-grid">${block("Distance from site", arrival.distance_m != null ? `${arrival.distance_m} m` : "Unknown")}${block("GPS accuracy", arrival.accuracy_m != null ? `${arrival.accuracy_m} m` : "Unknown")}${block("Captured at", arrival.captured_at || "Unknown")}</div>${arrival.exception_reason ? `<div class="fp-review-notice">${block("Arrival exception", arrival.exception_reason)}</div>` : ""}`, badge(arrival.status || "Not recorded", arrival.status === "Inside" | "success" : "warning")) +
       `<h4 style="margin:24px 0 14px">Scout responses</h4>` + (questions || text("No historical field responses available.")) +
       (final.visit_route === "arrival_exception"
         ? card("Arrival issue", block("Reason", final.arrival_exception_reason) + text("Field checks remained locked. No verified arrival or completed fieldwork is recorded."), badge("Needs review", "warning"))

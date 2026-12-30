@@ -1,0 +1,17 @@
+{
+  "doctype": "Report",
+  "name": "Withdrawal Report",
+  "report_name": "Withdrawal Report",
+  "ref_doctype": "DD Wallet Withdrawal",
+  "module": "FieldPulse",
+  "is_standard": "Yes",
+  "report_type": "Script Report",
+  "roles": [
+    {
+      "role": "Finance"
+    },
+    {
+      "role": "System Manager"
+    }
+  ]
+}

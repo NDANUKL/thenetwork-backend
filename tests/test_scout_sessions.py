@@ -201,19 +201,28 @@ class MobileTwoFactorTests(unittest.TestCase):
 
 class PasswordResetTemplateTests(unittest.TestCase):
     setUp = MobileTwoFactorTests.setUp
-    def test_reset_renders_installed_template_before_sending(self):
-        from pathlib import Path
-        from jinja2 import Environment, FileSystemLoader
-        root=Path(__file__).parents[1]
-        env=Environment(loader=FileSystemLoader(str(root)))
-        self.f.render_template.side_effect=lambda template, context: env.get_template(template).render(context)
-        user=types.SimpleNamespace(enabled=True,full_name='Scout',
-            _reset_password=lambda **kwargs:'https://example.test/update-password?key=private')
+
+    def test_reset_email_embeds_escaped_framework_link(self):
+        user=types.SimpleNamespace(enabled=True,full_name='Scout {{ QA }}',
+            _reset_password=lambda **kwargs:'https://example.test/update-password?key=private&next=app')
         self.f.get_doc.return_value=user
         access=types.SimpleNamespace(check_access=lambda email:None)
         with patch.dict('sys.modules',{'fieldpulse.scout_access':access}):
             result=self.module.request_password_reset(self.user)
         html=self.f.sendmail.call_args.kwargs['message']
-        self.assertIn('https://example.test/update-password?key=private',html)
+        self.assertIn('href="https://example.test/update-password?key=private&amp;next=app"',html)
+        self.assertIn('Scout {{ QA }}',html)
+        self.assertIn('Return to Ground Scouts to sign in',html)
         self.assertIn('Reset your password',html)
         self.assertNotIn('private',str(result))
+
+    def test_reset_email_is_not_sent_if_link_was_not_rendered(self):
+        user=types.SimpleNamespace(enabled=True,full_name='Scout',
+            _reset_password=lambda **kwargs:'https://example.test/update-password?key=private')
+        self.f.get_doc.return_value=user
+        access=types.SimpleNamespace(check_access=lambda email:None)
+        with patch.dict('sys.modules',{'fieldpulse.scout_access':access}), \
+                patch('fieldpulse.email_branding.render_email',return_value='<a href="{{ reset_link }}">https://example.test/update-password?key=private</a>'):
+            with self.assertRaisesRegex(ValueError,'Could not prepare password reset instructions'):
+                self.module.request_password_reset(self.user)
+        self.f.sendmail.assert_not_called()

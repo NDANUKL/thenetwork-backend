@@ -1,0 +1,94 @@
+{
+  "doctype": "DocType",
+  "name": "DD Wallet Settings",
+  "module": "FieldPulse",
+  "issingle": 1,
+  "track_changes": 1,
+  "field_order": [
+    "withdrawals_enabled",
+    "minimum",
+    "maximum",
+    "daily_limit",
+    "allow_full_below_minimum",
+    "allow_partial",
+    "notifications_enabled",
+    "allow_alternative",
+    "max_pin_failures",
+    "lockout_minutes"
+  ],
+  "fields": [
+    {
+      "fieldname": "withdrawals_enabled",
+      "label": "Enable Simulated Withdrawals",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "minimum",
+      "label": "Minimum Withdrawal (KES)",
+      "fieldtype": "Currency",
+      "default": "500",
+      "precision": "2",
+      "reqd": 1
+    },
+    {
+      "fieldname": "maximum",
+      "label": "Maximum Withdrawal (KES)",
+      "fieldtype": "Currency",
+      "precision": "2"
+    },
+    {
+      "fieldname": "daily_limit",
+      "label": "Maximum Daily Withdrawals",
+      "fieldtype": "Int",
+      "default": "3",
+      "reqd": 1
+    },
+    {
+      "fieldname": "allow_full_below_minimum",
+      "label": "Allow Full Balance Below Minimum",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "allow_partial",
+      "label": "Allow Partial Withdrawals",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "notifications_enabled",
+      "label": "Enable Wallet Notifications",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "allow_alternative",
+      "label": "Allow Alternative M-Pesa Number",
+      "fieldtype": "Check",
+      "default": "1",
+      "reqd": 0
+    },
+    {
+      "fieldname": "max_pin_failures",
+      "label": "Maximum Failed PIN Attempts",
+      "fieldtype": "Int",
+      "default": "5",
+      "reqd": 1
+    },
+    {
+      "fieldname": "lockout_minutes",
+      "label": "PIN Lockout Minutes",
+      "fieldtype": "Int",
+      "default": "30",
+      "reqd": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1
+    }
+  ]
+}

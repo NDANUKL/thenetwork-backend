@@ -57,8 +57,16 @@ def active_beneficiary(doc):
     return recipient
 
 
+def require_legacy_scout_finance():
+    from fieldpulse.wallet.policy import enabled as wallet_enabled
+
+    if wallet_enabled(getattr(frappe, "conf", {})):
+        frappe.throw("This scout payment workflow has moved to Wallet.", frappe.PermissionError)
+
+
 @frappe.whitelist()
 def scout_earnings(start=0):
+    require_legacy_scout_finance()
     scout=own_scout()
     if not enabled():return {'enabled':False,'as_of':frappe.utils.now_datetime(),'items':[],'offers':[]}
     try:start=int(start)
@@ -91,6 +99,7 @@ def scout_earnings(start=0):
 
 @frappe.whitelist(methods=['POST'])
 def accept_offer(offer,decision,terms_hash):
+    require_legacy_scout_finance()
     require_enabled();scout=own_scout();lock('DD Scout Offer',offer);doc=frappe.get_doc('DD Scout Offer',offer)
     if doc.scout!=scout:frappe.throw('This arrangement belongs to another scout',frappe.PermissionError)
     if doc.status=='Accepted' and decision=='Accept' and doc.terms_hash==terms_hash:return {'status':'Accepted'}
@@ -103,6 +112,7 @@ def accept_offer(offer,decision,terms_hash):
 
 @frappe.whitelist(methods=['POST'])
 def expense_draft(offer,client_uuid,kind,amount,description,alternative_evidence=None):
+    require_legacy_scout_finance()
     require_enabled();scout=own_scout();arrangement=frappe.get_doc('DD Scout Offer',offer)
     if arrangement.scout!=scout or arrangement.status!='Accepted':frappe.throw('Use your accepted arrangement',frappe.PermissionError)
     if not isinstance(client_uuid,str) or not 8<=len(client_uuid)<=100:frappe.throw('A unique expense request ID is required')
@@ -120,6 +130,7 @@ def expense_draft(offer,client_uuid,kind,amount,description,alternative_evidence
 
 @frappe.whitelist(methods=['POST'])
 def submit_expense(expense,evidence=None):
+    require_legacy_scout_finance()
     require_enabled();scout=own_scout();lock('DD Scout Expense',expense);doc=frappe.get_doc('DD Scout Expense',expense)
     if frappe.db.get_value('DD Scout Offer',doc.offer,'scout')!=scout:frappe.throw('Not your expense',frappe.PermissionError)
     if doc.status=='Submitted':return {'status':doc.status}
@@ -131,6 +142,7 @@ def submit_expense(expense,evidence=None):
 
 @frappe.whitelist(methods=['POST'])
 def upload_expense_receipt(expense):
+    require_legacy_scout_finance()
     import os
     require_enabled();scout=own_scout();lock('DD Scout Expense',expense);doc=frappe.get_doc('DD Scout Expense',expense)
     if doc.status!='Draft' or frappe.db.get_value('DD Scout Offer',doc.offer,'scout')!=scout:frappe.throw('Upload receipts only to your open expense claim',frappe.PermissionError)
@@ -156,6 +168,7 @@ def reauthenticate(password):
 
 @frappe.whitelist(methods=['POST'])
 def request_beneficiary(method,account_holder,institution,account_number,password,scout=None):
+    require_legacy_scout_finance()
     require_enabled();reauthenticate(password)
     selected=scout if finance() and scout else own_scout()
     lock('Scout Profile',selected)
@@ -186,6 +199,9 @@ def dispatch_guard(task,method=None):
     if not entering or task.status in ('Cancelled','Rejected'):return
     reference=frappe.db.get_value('Field Request',task.field_request,'diaspora_request')
     if reference:assert_customer_open(reference,dispatch=True)
+    from fieldpulse.wallet.policy import enabled as wallet_enabled
+    if wallet_enabled(getattr(frappe, "conf", {})):
+        return
     lock('Field Request',task.field_request)
     filters={'project':task.field_request,'scout':task.scout_profile,'status':'Accepted','revisit':revisit or ['is','not set'],'task':['is','not set']}
     offers=frappe.get_all('DD Scout Offer',filters=filters,fields=['name'])
@@ -204,7 +220,8 @@ def bind_offer(task,method=None):
 
 
 def work_approved(task,method=None):
-    if not enabled() or task.status!='Approved':return
+    from fieldpulse.wallet.policy import enabled as wallet_enabled
+    if wallet_enabled(getattr(frappe, "conf", {})) or not enabled() or task.status!='Approved':return
     for offer_row in frappe.get_all('DD Scout Offer',filters={'task':task.name,'status':'Accepted'},fields=['name','revisit']):
         lock('DD Scout Offer',offer_row.name)
         if frappe.db.exists('DD Scout Earning',{'offer':offer_row.name}):continue
@@ -279,6 +296,8 @@ def scout_payments(request=None):
 @frappe.whitelist(methods=['POST'])
 def record_external_payment(offer,amount,channel,reference,payment_date,recipient,evidence,recipient_matches=False,kind='Earning'):
     """Record an already successful bank/mobile transfer; never initiates a payment."""
+    from fieldpulse.wallet.policy import enabled as wallet_enabled, prohibit_manual_settlement
+    if wallet_enabled(getattr(frappe, "conf", {})):frappe.throw('Scout payments are settled through the wallet on this site.')
     require_enabled();require_finance()
     if channel not in {'Business M-Pesa','Bank transfer','Pesapal / Openfloat'}:frappe.throw('Choose a business payment channel')
     if kind not in {'Earning','Travel advance'}:frappe.throw('Choose earning or travel advance')
@@ -291,6 +310,7 @@ def record_external_payment(offer,amount,channel,reference,payment_date,recipien
     selected=frappe.get_doc('DD Scout Offer',offer)
     lock('Scout Profile',selected.scout);lock('Diaspora Request',request_for_offer(selected));lock('DD Scout Offer',offer)
     selected.reload()
+    prohibit_manual_settlement(frappe, selected.get("task"), selected.scout)
     if selected.status!='Accepted':frappe.throw('Record payment against an accepted arrangement')
     key=hashlib.sha256(reference.upper().encode()).hexdigest()
     existing=frappe.db.exists('DD Scout Payout',{'reference_key':key})

@@ -44,8 +44,16 @@ class FieldTask(Document):
                     frappe.throw("Review and approve the scout submission before completing this task")
         if previous and previous.scout_profile != self.scout_profile and (previous.get('rework_response') or previous.get('revisit_request')):
             frappe.throw('A rework response belongs to its assigned scout; create a separate revisit assignment instead')
+        if previous and previous.status == "Approved" and previous.scout_profile != self.scout_profile:
+            from fieldpulse.wallet.policy import assignment_credit
+            if assignment_credit(self):
+                frappe.throw("A credited assignment cannot be transferred to another scout.")
         self._validate_scout_assignment(previous)
         self._apply_status_transition(previous)
+        if self.status == "Approved" and (not previous or previous.status != "Approved"):
+            from fieldpulse.wallet.policy import enabled, assignment_credit
+            if enabled() and not assignment_credit(self):
+                frappe.throw("Approve the submission with its final payment to credit the scout wallet.")
 
     def after_insert(self):
         self._sync_field_request_status()

@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 from contextlib import nullcontext
+from html import escape
 
 import frappe
 from frappe.rate_limiter import rate_limit
@@ -266,11 +267,16 @@ def request_password_reset(email):
     user = frappe.get_doc("User", email)
 
     reset_link = user._reset_password(send_email=False)
+    if not isinstance(reset_link, str) or not reset_link.startswith(("https://", "http://")):
+        frappe.throw("Could not prepare password reset instructions. Please try again.")
     full_name = user.full_name or email
     from fieldpulse.email_branding import render_email
     html = render_email(title="Reset your password", eyebrow="GROUND SCOUTS",
         body=f"Hello {full_name}, use the button below to choose a new password for your field account.",
-        origin=get_url(), link=reset_link, label="Reset password")
+        origin=get_url(), link=reset_link, label="Reset password",
+        note="Return to Ground Scouts to sign in after changing your password.")
+    if f'href="{escape(reset_link, quote=True)}"' not in html:
+        frappe.throw("Could not prepare password reset instructions. Please try again.")
 
     frappe.sendmail(
         recipients=[email],

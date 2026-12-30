@@ -1,0 +1,17 @@
+{
+  "doctype": "Report",
+  "name": "Wallet Transaction Report",
+  "report_name": "Wallet Transaction Report",
+  "ref_doctype": "DD Wallet Transaction",
+  "module": "FieldPulse",
+  "is_standard": "Yes",
+  "report_type": "Script Report",
+  "roles": [
+    {
+      "role": "Finance"
+    },
+    {
+      "role": "System Manager"
+    }
+  ]
+}

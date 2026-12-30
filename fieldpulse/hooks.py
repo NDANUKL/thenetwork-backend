@@ -126,3 +126,8 @@ after_request = ["fieldpulse.web_beta.add_sqlite_web_headers"]
 
 # Retain customer identity even when an administrator deletes from Desk.
 doc_events.setdefault('DD Customer Account', {})['on_trash'] = 'fieldpulse.customer_access.protect_client_deletion'
+
+scheduler_events["cron"]["*/5 * * * *"].append("fieldpulse.wallet.withdrawals.recover")
+
+doc_events.setdefault("Scout Profile", {}).setdefault("on_update", [])
+doc_events["Scout Profile"]["on_update"].append("fieldpulse.wallet.policy.provision_wallet")

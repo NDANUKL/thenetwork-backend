@@ -1,0 +1,17 @@
+{
+  "doctype": "Report",
+  "name": "Scout Wallet Report",
+  "report_name": "Scout Wallet Report",
+  "ref_doctype": "DD Scout Wallet",
+  "module": "FieldPulse",
+  "is_standard": "Yes",
+  "report_type": "Script Report",
+  "roles": [
+    {
+      "role": "Finance"
+    },
+    {
+      "role": "System Manager"
+    }
+  ]
+}

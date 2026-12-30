@@ -1,0 +1,64 @@
+{
+  "doctype": "Workspace",
+  "name": "Wallet & Disbursements",
+  "title": "Wallet & Disbursements",
+  "label": "Wallet & Disbursements",
+  "module": "FieldPulse",
+  "public": 1,
+  "roles": [
+    {
+      "role": "Finance"
+    },
+    {
+      "role": "System Manager"
+    }
+  ],
+  "shortcuts": [
+    {
+      "label": "Scout Wallets",
+      "link_to": "DD Scout Wallet",
+      "type": "DocType",
+      "doc_view": "List",
+      "color": "Cyan"
+    },
+    {
+      "label": "Wallet Transactions",
+      "link_to": "DD Wallet Transaction",
+      "type": "DocType",
+      "doc_view": "List",
+      "color": "Cyan"
+    },
+    {
+      "label": "Wallet Withdrawals",
+      "link_to": "DD Wallet Withdrawal",
+      "type": "DocType",
+      "doc_view": "List",
+      "color": "Cyan"
+    },
+    {
+      "label": "Reconciliation",
+      "link_to": "Wallet Reconciliation",
+      "type": "Report",
+      "color": "Orange"
+    },
+    {
+      "label": "Scout Wallet Report",
+      "link_to": "Scout Wallet Report",
+      "type": "Report",
+      "color": "Cyan"
+    },
+    {
+      "label": "Wallet Transaction Report",
+      "link_to": "Wallet Transaction Report",
+      "type": "Report",
+      "color": "Cyan"
+    },
+    {
+      "label": "Withdrawal Report",
+      "link_to": "Withdrawal Report",
+      "type": "Report",
+      "color": "Cyan"
+    }
+  ],
+  "content": "[{\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Scout Wallets\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Wallet Transactions\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Wallet Withdrawals\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Reconciliation\", \"col\": 3}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Scout Wallet Report\", \"col\": 4}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Wallet Transaction Report\", \"col\": 4}}, {\"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Withdrawal Report\", \"col\": 4}}]"
+}

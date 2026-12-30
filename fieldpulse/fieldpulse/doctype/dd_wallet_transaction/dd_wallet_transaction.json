@@ -1,0 +1,144 @@
+{
+  "doctype": "DocType",
+  "name": "DD Wallet Transaction",
+  "module": "FieldPulse",
+  "engine": "InnoDB",
+  "autoname": "field:operation_key",
+  "sort_field": "creation",
+  "sort_order": "DESC",
+  "field_order": [
+    "operation_key",
+    "wallet",
+    "kind",
+    "reference_type",
+    "reference_name",
+    "amount",
+    "available_before",
+    "available_after",
+    "reserved_before",
+    "reserved_after",
+    "posted_at",
+    "initiated_by",
+    "currency"
+  ],
+  "permissions": [
+    {
+      "role": "Finance",
+      "read": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "report": 1,
+      "export": 1
+    }
+  ],
+  "fields": [
+    {
+      "fieldname": "operation_key",
+      "label": "Operation Key",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "unique": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "wallet",
+      "label": "Wallet",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "DD Scout Wallet",
+      "reqd": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "kind",
+      "label": "Type",
+      "fieldtype": "Select",
+      "read_only": 1,
+      "options": "Task Payment\nWithdrawal Reservation\nWithdrawal\nReservation Release\nReversal\nAdjustment",
+      "reqd": 1
+    },
+    {
+      "fieldname": "reference_type",
+      "label": "Reference Type",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "DocType",
+      "reqd": 1
+    },
+    {
+      "fieldname": "reference_name",
+      "label": "Reference",
+      "fieldtype": "Dynamic Link",
+      "read_only": 1,
+      "options": "reference_type",
+      "reqd": 1
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "read_only": 1,
+      "precision": "2",
+      "reqd": 1,
+      "options": "currency"
+    },
+    {
+      "fieldname": "available_before",
+      "label": "Available Before",
+      "fieldtype": "Currency",
+      "read_only": 1,
+      "precision": "2",
+      "options": "currency"
+    },
+    {
+      "fieldname": "available_after",
+      "label": "Available After",
+      "fieldtype": "Currency",
+      "read_only": 1,
+      "precision": "2",
+      "options": "currency"
+    },
+    {
+      "fieldname": "reserved_before",
+      "label": "Reserved Before",
+      "fieldtype": "Currency",
+      "read_only": 1,
+      "precision": "2",
+      "options": "currency"
+    },
+    {
+      "fieldname": "reserved_after",
+      "label": "Reserved After",
+      "fieldtype": "Currency",
+      "read_only": 1,
+      "precision": "2",
+      "options": "currency"
+    },
+    {
+      "fieldname": "posted_at",
+      "label": "Posted At",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "reqd": 1
+    },
+    {
+      "fieldname": "initiated_by",
+      "label": "Initiated By",
+      "fieldtype": "Link",
+      "read_only": 1,
+      "options": "User"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "options": "Currency",
+      "default": "KES",
+      "read_only": 1
+    }
+  ]
+}

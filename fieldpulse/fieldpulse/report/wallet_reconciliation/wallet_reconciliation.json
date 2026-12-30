@@ -1,0 +1,17 @@
+{
+  "doctype": "Report",
+  "name": "Wallet Reconciliation",
+  "report_name": "Wallet Reconciliation",
+  "ref_doctype": "DD Scout Wallet",
+  "module": "FieldPulse",
+  "is_standard": "Yes",
+  "report_type": "Script Report",
+  "roles": [
+    {
+      "role": "Finance"
+    },
+    {
+      "role": "System Manager"
+    }
+  ]
+}

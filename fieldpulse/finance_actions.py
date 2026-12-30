@@ -63,11 +63,19 @@ def payout_reviewers(doc):
 
 @frappe.whitelist(methods=['POST'])
 def act(doctype,name,action,data=None):
+    if doctype == 'DD Scout Payout':
+        from fieldpulse.wallet.policy import enabled as wallet_enabled
+        if wallet_enabled(getattr(frappe, "conf", {})):frappe.throw('Scout payments are settled through the wallet on this site.')
     require_enabled();require_finance()
     if doctype not in TYPES:frappe.throw('Unknown finance action target')
     data=frappe.parse_json(data) if isinstance(data,str) else data or {}
     if not isinstance(data,dict):frappe.throw('Invalid action data')
     doc=frappe.get_doc(doctype,name);doc.check_permission('write');lock_context(doc)
+    if doctype == 'DD Scout Payout':
+        from fieldpulse.wallet.policy import prohibit_manual_settlement
+        for row in doc.allocations:
+            offer = frappe.get_doc("DD Scout Offer", row.offer)
+            prohibit_manual_settlement(frappe, offer.get("task"), offer.scout)
     before=doc.get('status')
     if doctype=='DD Scout Payout' and action=='Begin processing' and before=='Processing':return plain({'name':doc.name,'status':before})
     if doctype=='DD Scout Payout' and action=='Confirm paid' and before=='Paid':

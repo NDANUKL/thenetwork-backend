@@ -312,7 +312,7 @@ def submission_detail(doc, task):
 
 
 @frappe.whitelist(methods=['POST'])
-def review_response(response, decision, notes):
+def review_response(response, decision, notes, final_payment=None):
     from fieldpulse.scout_submissions import require_reviewer
     require_reviewer()
     # A stale Desk tab must not turn a less-severe legacy action into rejection.
@@ -326,6 +326,18 @@ def review_response(response, decision, notes):
     doc = frappe.get_doc('FP Task Response', response)
     task = frappe.get_doc('Field Task', task_name)
     task.check_permission('write')
+    from fieldpulse.wallet.policy import enabled, credit_assignment, assignment_credit
+    if decision == 'Approve' and enabled() and task.status == 'Approved' and doc.qa_status == 'Passed':
+        from fieldpulse.wallet.accounting import money
+        credit = assignment_credit(task)
+        if credit:
+            try:
+                same_amount = money(credit.amount) == money(final_payment)
+            except ValueError:
+                same_amount = False
+            if not same_amount:
+                frappe.throw('This assignment already has a wallet credit. Review the posted transaction.')
+            return dict(task=task.name, status=task.status, wallet_transaction=credit.name)
     if doc.status != 'Submitted' or task.status != 'Submitted' or doc.qa_status in ('Passed', 'Failed'):
         frappe.throw('Review an outstanding submitted assignment')
     pinned = snapshot(task)
@@ -333,6 +345,9 @@ def review_response(response, decision, notes):
         task_id=task.name, scout_id=task.scout_profile, site=pinned['site'])
     if decision == 'Approve' and (not result['complete'] or result['status'] == 'access_issue'):
         frappe.throw('An incomplete submission or access issue cannot approve fieldwork')
+    wallet_transaction = None
+    if decision == 'Approve' and enabled():
+        wallet_transaction = credit_assignment(task, doc, final_payment)
     frappe.db.set_value('FP Task Response', doc.name, dict(qa_status='Passed' if decision == 'Approve' else 'Failed',
         review_notes=notes.strip(), reviewed_by=frappe.session.user, reviewed_at=frappe.utils.now_datetime()))
     task.submission_review_reasons = ('Rejected: ' if decision == 'Reject' else '') + notes.strip()
@@ -365,7 +380,7 @@ def review_response(response, decision, notes):
         reference = frappe.db.get_value('Field Request', task.field_request, 'diaspora_request')
         if reference:
             prepare_report(reference, source_response=doc.name)
-    return dict(task=task.name, status=task.status)
+    return dict(task=task.name, status=task.status, wallet_transaction=wallet_transaction)
 
 
 def revision_payload(task):

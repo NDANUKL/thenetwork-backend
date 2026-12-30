@@ -33,7 +33,12 @@ def submission_detail(response):
     task = frappe.get_doc("Field Task", doc.task)
     if task.get('task_brief_version'):
         from fieldpulse.task_brief_workflow import submission_detail as brief_detail
-        return brief_detail(doc, task)
+        payload = brief_detail(doc, task)
+        from fieldpulse.wallet.policy import enabled, review_details
+        if enabled():
+            task.check_permission("read")
+            payload["wallet"] = review_details(task)
+        return payload
     answers = frappe.get_all("FP Question Response", filters={"task_response": doc.name}, fields=["name", "question", "question_code", "answer_json", "answer_text"])
     evidence = frappe.get_all("Field Evidence", filters={"question_response": ["in", [row.name for row in answers]], "field_task": task.name, "upload_status": "Uploaded"}, fields=["name", "question_response", "evidence_type", "caption", "captured_at", "gps_lat", "gps_lng", "accuracy_m"] ) if answers else []
     questions = assigned_questions(task)
